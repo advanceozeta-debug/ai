@@ -72,6 +72,11 @@ python -m my_ai.web --port 9000  # 포트 바꾸기
 모델 이름은 `BRAIN_MODEL` 로 바꿀 수 있어요 (예: `gemini-3.5-flash`). 무료 등급의 한도와 모델 목록은 자주 바뀌니
 각 사이트에서 확인하세요. 무료 등급은 입력 내용을 모델 개선에 쓸 수 있으니 민감한 이야기는 피하세요.
 
+### 🧪 0부터 직접 만드는 작은 GPT
+
+[`tinygpt/`](tinygpt/README.md) 에는 API 없이 모델 구조부터 학습까지 직접 만드는 작은 언어 모델이 있어요.
+그래픽카드 없이 노트북 CPU로 학습할 수 있어요.
+
 ## 직접 고쳐보기
 
 - **새 성격 추가** → `my_ai/personas.py`의 `PERSONAS`에 항목 하나 추가
@@ -91,6 +96,7 @@ my_ai/
   cli.py       터미널 대화 화면
   web.py       웹 서버 (FastAPI, 답변을 실시간 스트리밍)
   static/      웹 화면 (index.html 한 파일)
+tinygpt/       0부터 만드는 작은 GPT (모델·학습·글 생성)
 tests/         API 키 없이 돌아가는 테스트 (python -m pytest)
 ```
 
