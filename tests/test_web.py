@@ -117,3 +117,31 @@ def test_persona_validation(tmp_path):
     ok = {"name": "코치", "description": "운동 코치", "prompt": "당신은 친절한 운동 코치입니다. 매일 짧은 운동을 추천해요."}
     assert run_tool("create_persona", ok, store, tmp_path)[0].startswith("'코치'을(를) 만들었어요")
     assert "이미 있어요" in run_tool("create_persona", ok, store, tmp_path)[0]
+
+
+def test_postgres_store_retries_while_database_wakes(monkeypatch):
+    import psycopg
+    from my_ai import storage
+
+    attempts = []
+
+    class Conn:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def execute(self, *a):
+            return None
+
+    def fake_connect(url, **kw):
+        attempts.append(url)
+        if len(attempts) < 3:
+            raise psycopg.OperationalError("Couldn't connect to compute node")
+        return Conn()
+
+    monkeypatch.setattr(psycopg, "connect", fake_connect)
+    monkeypatch.setattr(storage.time, "sleep", lambda s: None)
+    storage.PostgresStore("postgresql://x")
+    assert len(attempts) == 3  # 두 번 실패해도 세 번째에 연결

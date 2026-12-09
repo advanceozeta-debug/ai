@@ -5,6 +5,7 @@ DATABASE_URL 이 있으면 PostgreSQL(예: Neon)에, 없으면 data/ 폴더의 J
 """
 
 import json
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -121,10 +122,20 @@ CREATE TABLE IF NOT EXISTS personas (
 class PostgresStore:
     """같은 기능을 PostgreSQL 에 저장합니다. 요청이 적으니 호출마다 연결합니다."""
 
-    def __init__(self, url: str):
+    def __init__(self, url: str, retries: int = 6):
         import psycopg
 
-        self._connect = lambda: psycopg.connect(url, autocommit=True)
+        def connect():
+            # Neon 무료 등급은 쉬다가 깨어나는 데 몇 초 걸려요. 첫 연결이 실패하면 잠깐 기다렸다 다시 시도합니다.
+            for attempt in range(retries):
+                try:
+                    return psycopg.connect(url, autocommit=True, connect_timeout=10)
+                except psycopg.OperationalError:
+                    if attempt == retries - 1:
+                        raise
+                    time.sleep(min(2 ** attempt, 15))
+
+        self._connect = connect
         with self._connect() as conn:
             conn.execute(SCHEMA)
 
