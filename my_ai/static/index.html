@@ -7,27 +7,27 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" href="/icon-192.png">
-<meta name="theme-color" content="#eef0f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f1124" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1f24" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="오미크론">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
-  /* 궤도(orbit): 오미크론 = 그리스 문자 ο. 동그란 아바타 둘레를 작은 별이 도는 모습이 화면의 상징. 왼쪽 레일 + 가운데 대화 기둥. */
+  /* 메신저: 왼쪽 채팅 목록(성격마다 한 사람) + 오른쪽 채팅방. 내 말풍선은 노랑, 상대는 흰색. ☰ 로 프로필·기억 서랍. */
   :root {
-    --bg: #eef0f7; --surface: #ffffff; --raised: #f6f7fc; --ink: #1b1d33; --muted: #626784; --line: #dcdfec;
-    --accent: #3d4cc9; --accent-ink: #ffffff; --accent-soft: #e3e6fb; --spark: #e39a2d; --danger: #c0392b; --danger-soft: #fbe9e7;
-    --display: "Gowun Batang", "Nanum Myeongjo", serif;
-    --body: "Noto Sans KR", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    --chrome: #ffffff; --chat-bg: #c5d3e0; --ink: #191b1f; --muted: #6e7480; --line: #e6e8ec; --hover: #f3f4f6;
+    --me: #fee95c; --me-ink: #191b1f; --them: #ffffff; --them-ink: #191b1f; --time: #4f5966;
+    --accent: #2f6fe4; --danger: #d33a2c; --danger-bg: #fdecea; --pill: rgba(25, 27, 31, 0.28); --pill-ink: #ffffff;
+    --font: "Noto Sans KR", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
     --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --radius: 18px;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #0f1124; --surface: #171a33; --raised: #1d2140; --ink: #e9eaf6; --muted: #9a9fc0; --line: #2a2e52;
-      --accent: #8f9bff; --accent-ink: #0f1124; --accent-soft: #252a55; --spark: #f2b84b; --danger: #ff9a8b; --danger-soft: #3a2230;
+      --chrome: #1c1f24; --chat-bg: #2a2f37; --ink: #eceef1; --muted: #9aa1ab; --line: #30353d; --hover: #262a31;
+      --me: #f3d94a; --me-ink: #191b1f; --them: #3a404a; --them-ink: #eceef1; --time: #9aa1ab;
+      --accent: #6ea0ff; --danger: #ff8a7d; --danger-bg: #4a2a2a; --pill: rgba(0, 0, 0, 0.35); --pill-ink: #e6e8eb;
       color-scheme: dark;
     }
   }
@@ -35,129 +35,136 @@
   [hidden] { display: none !important; }
   html, body { height: 100%; margin: 0; }
   body {
-    background: var(--bg); color: var(--ink); font: 16px/1.7 var(--body); display: flex; overflow: hidden;
+    background: var(--chrome); color: var(--ink); font: 15.5px/1.55 var(--font); display: flex; overflow: hidden;
     padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
   }
-  button { font: inherit; color: inherit; cursor: pointer; }
+  button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .icon-btn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; color: var(--ink); }
+  .icon-btn:hover { background: var(--hover); }
+  .icon-btn svg { width: 22px; height: 22px; }
 
-  /* ---------- 궤도 아바타 ---------- */
-  .orb { --size: 40px; position: relative; width: var(--size); height: var(--size); flex-shrink: 0; display: grid; place-items: center; }
-  .orb .core {
-    width: 72%; height: 72%; border-radius: 50%; background: var(--accent); color: var(--accent-ink);
-    display: grid; place-items: center; font: 700 calc(var(--size) * 0.42)/1 var(--display); padding-bottom: calc(var(--size) * 0.06);
-  }
-  .orb .ring { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid var(--line); }
-  .orb .ring::after {
-    content: ""; position: absolute; width: calc(var(--size) * 0.16); height: calc(var(--size) * 0.16); border-radius: 50%;
-    background: var(--spark); top: 50%; left: 50%; margin: calc(var(--size) * -0.08);
-    transform: rotate(-40deg) translateX(calc(var(--size) * 0.5));
-  }
-  .orb.busy .ring::after { animation: orbit 1.4s linear infinite; }
-  @keyframes orbit { from { transform: rotate(-40deg) translateX(calc(var(--size) * 0.5)); } to { transform: rotate(320deg) translateX(calc(var(--size) * 0.5)); } }
+  /* 프로필 사진: 성격마다 다른 색 동그라미 + 그리스 문자 */
+  .avatar { --size: 44px; width: var(--size); height: var(--size); border-radius: 38%; flex-shrink: 0; display: grid; place-items: center;
+    background: var(--av, #5a7de0); color: #fff; font: 700 calc(var(--size) * 0.46)/1 var(--font); padding-bottom: calc(var(--size) * 0.05); }
 
-  /* ---------- 왼쪽 레일 ---------- */
-  aside {
-    width: 292px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--line);
-    padding-block: 22px; padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: 18px;
-    display: flex; flex-direction: column; gap: 26px; overflow-y: auto;
-  }
-  .brand { display: flex; align-items: center; gap: 12px; }
-  .brand h1 { margin: 0; font: 700 23px/1.2 var(--display); letter-spacing: -0.01em; }
-  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); background: var(--raised); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; margin-top: 4px; }
-  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
-  .pill.warn { color: var(--danger); background: var(--danger-soft); border-color: transparent; }
-  .pill.warn::before { background: var(--danger); }
-  .label { font-size: 11.5px; font-weight: 700; color: var(--muted); letter-spacing: 0.12em; margin: 0 0 10px; }
-  .personas { display: grid; gap: 4px; }
-  .persona { display: flex; gap: 12px; align-items: center; text-align: left; width: 100%; background: transparent; border: 1px solid transparent; border-radius: 14px; padding: 9px 10px; }
-  .persona .glyph { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 700 17px/1 var(--display); background: var(--raised); color: var(--muted); border: 1px solid var(--line); flex-shrink: 0; padding-bottom: 2px; }
-  .persona b { display: block; font-weight: 500; font-size: 15px; }
-  .persona span { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
-  .persona:hover { background: var(--raised); }
-  .persona[aria-pressed="true"] { background: var(--accent-soft); }
-  .persona[aria-pressed="true"] .glyph { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-  #memory { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-  #memory li { font-size: 13px; background: var(--raised); border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; }
-  #memory li.none { background: none; border: 0; padding: 0; color: var(--muted); }
-  .newchat { margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--ink); color: var(--bg); border: 0; border-radius: 14px; padding: 11px; font-weight: 500; }
-  .newchat:hover { opacity: 0.9; }
+  /* ---------- 왼쪽: 채팅 목록 ---------- */
+  .list { width: 330px; flex-shrink: 0; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--chrome); }
+  .list header { display: flex; align-items: center; gap: 8px; padding: 18px 12px 10px 20px; padding-left: max(20px, env(safe-area-inset-left, 0px)); }
+  .list header h1 { margin: 0; font-size: 21px; font-weight: 700; flex: 1; }
+  .brainline { font-size: 12px; color: var(--muted); padding: 0 20px 10px; padding-left: max(20px, env(safe-area-inset-left, 0px)); }
+  .brainline.warn { color: var(--danger); }
+  .rows { flex: 1; overflow-y: auto; padding-bottom: 12px; }
+  .persona { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 10px 20px; padding-left: max(20px, env(safe-area-inset-left, 0px)); }
+  .persona:hover { background: var(--hover); }
+  .persona[aria-pressed="true"] { background: var(--hover); box-shadow: inset 3px 0 0 var(--me); }
+  .persona .txt { min-width: 0; flex: 1; }
+  .persona b { display: block; font-weight: 500; font-size: 15.5px; }
+  .persona span.desc { display: block; color: var(--muted); font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  /* ---------- 대화 영역 ---------- */
-  main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-  .bar { display: flex; align-items: center; gap: 12px; padding-block: 14px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); border-bottom: 1px solid var(--line); background: var(--bg); }
-  .bar .who-now { min-width: 0; flex: 1; }
-  .bar b { display: block; font-weight: 700; }
-  .bar small { display: block; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bar select, .bar .mobile-only { display: none; }
-  #log { flex: 1; overflow-y: auto; padding-block: 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-  .col { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; min-width: 0; }
-  .msg { min-width: 0; overflow-wrap: anywhere; }
-  .msg.user { align-self: flex-end; max-width: 78%; background: var(--accent); color: var(--accent-ink); padding: 11px 16px; border-radius: var(--radius) var(--radius) 6px var(--radius); white-space: pre-wrap; }
-  .msg.bot { display: flex; gap: 12px; align-items: flex-start; }
-  .msg.bot .orb { --size: 34px; margin-top: 2px; }
-  .msg.bot .content { min-width: 0; flex: 1; background: var(--surface); border: 1px solid var(--line); border-radius: 6px var(--radius) var(--radius) var(--radius); padding: 12px 16px; }
-  .msg.bot .name { font-size: 12.5px; font-weight: 700; color: var(--accent); margin-bottom: 2px; }
-  .msg.error .content { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
-  .body p { margin: 0 0 10px; }
+  /* ---------- 오른쪽: 채팅방 ---------- */
+  main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--chat-bg); position: relative; }
+  .bar { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; padding-right: max(8px, env(safe-area-inset-right, 0px)); background: var(--chat-bg); }
+  .bar .avatar { --size: 36px; }
+  .bar .who { flex: 1; min-width: 0; }
+  .bar .who b { display: block; font-weight: 700; font-size: 16.5px; }
+  .bar .who small { display: block; color: var(--time); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar .back { display: none; }
+  #log { flex: 1; overflow-y: auto; padding: 8px 14px 14px; padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); }
+  .col { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+
+  .msg { display: flex; gap: 8px; align-items: flex-end; min-width: 0; margin-top: 10px; }
+  .msg + .msg.bot.cont, .msg.user + .msg.user { margin-top: 3px; }
+  .bubble { padding: 8px 12px; border-radius: 16px; max-width: min(72%, 560px); overflow-wrap: anywhere; min-width: 0; }
+  .time { font-size: 11px; color: var(--time); white-space: nowrap; flex-shrink: 0; padding-bottom: 2px; }
+  .msg.user { justify-content: flex-end; }
+  .msg.user .bubble { background: var(--me); color: var(--me-ink); border-top-right-radius: 4px; white-space: pre-wrap; }
+  .msg.user.cont .bubble { border-top-right-radius: 16px; }
+  .msg.bot { align-items: flex-start; }
+  .msg.bot .avatar { --size: 40px; }
+  .msg.bot .stack { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+  .msg.bot .name { font-size: 13px; color: var(--time); }
+  .msg.bot .line { display: flex; align-items: flex-end; gap: 6px; min-width: 0; }
+  .msg.bot .bubble { background: var(--them); color: var(--them-ink); border-top-left-radius: 4px; }
+  .msg.bot.cont .avatar { visibility: hidden; height: 0; }
+  .msg.bot.cont .name { display: none; }
+  .msg.bot.cont .bubble { border-top-left-radius: 16px; }
+  .msg.error .bubble { background: var(--danger-bg); color: var(--danger); }
+  .body p { margin: 0 0 8px; }
   .body p:last-child { margin-bottom: 0; }
-  .body ul { margin: 0 0 10px; padding-left: 20px; }
-  .body pre { background: var(--raised); border: 1px solid var(--line); padding: 12px; border-radius: 10px; overflow-x: auto; font: 14px/1.55 var(--mono); }
-  .body code { font-family: var(--mono); background: var(--raised); padding: 1px 5px; border-radius: 5px; font-size: 0.88em; }
+  .body ul { margin: 0 0 8px; padding-left: 20px; }
+  .body pre { background: rgba(127, 127, 127, 0.12); padding: 10px; border-radius: 8px; overflow-x: auto; font: 13.5px/1.5 var(--mono); margin: 4px 0 8px; }
+  .body code { font-family: var(--mono); background: rgba(127, 127, 127, 0.14); padding: 1px 4px; border-radius: 4px; font-size: 0.88em; }
   .body pre code { background: none; padding: 0; }
-  .tool { display: inline-flex; align-items: center; gap: 6px; font: 12px var(--mono); color: var(--muted); background: var(--raised); border-radius: 999px; padding: 2px 10px; margin: 0 6px 8px 0; }
-  .tool::before { content: "◦"; color: var(--spark); font-size: 14px; }
-  .typing { display: inline-flex; gap: 5px; padding: 6px 0; }
-  .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); opacity: 0.4; animation: blink 1.2s infinite; }
+  .tool { display: inline-block; font-size: 12px; color: var(--muted); background: rgba(127, 127, 127, 0.12); border-radius: 999px; padding: 1px 9px; margin: 0 4px 6px 0; }
+  .typing { display: inline-flex; gap: 4px; padding: 5px 2px; }
+  .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); opacity: 0.35; animation: blink 1.2s infinite; }
   .typing i:nth-child(2) { animation-delay: 0.2s; }
   .typing i:nth-child(3) { animation-delay: 0.4s; }
   @keyframes blink { 40% { opacity: 1; } }
-  .divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12.5px; }
-  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .divider { align-self: center; margin: 14px 0 6px; font-size: 12px; color: var(--pill-ink); background: var(--pill); border-radius: 999px; padding: 3px 12px; }
 
-  .empty { display: grid; justify-items: center; text-align: center; gap: 14px; padding-top: 7vh; }
-  .empty .orb { --size: 96px; }
-  .empty h2 { margin: 6px 0 0; font: 700 clamp(24px, 4vw, 32px)/1.3 var(--display); text-wrap: balance; }
-  .empty p { margin: 0; color: var(--muted); max-width: 42ch; }
-  .starters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
-  .starter { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; font-size: 14.5px; }
-  .starter:hover { border-color: var(--accent); color: var(--accent); }
+  .empty { display: grid; justify-items: center; text-align: center; gap: 6px; padding-top: 9vh; }
+  .empty .avatar { --size: 92px; margin-bottom: 6px; }
+  .empty h2 { margin: 0; font-size: 21px; font-weight: 700; }
+  .empty p { margin: 0 0 10px; color: var(--time); max-width: 40ch; }
 
-  form#form { padding-block: 10px 18px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); margin: 0; }
-  .composer { max-width: 780px; margin: 0 auto; display: flex; gap: 8px; align-items: flex-end; background: var(--surface); border: 1px solid var(--line); border-radius: 26px; padding: 7px 7px 7px 18px; box-shadow: 0 6px 24px -14px rgba(20, 24, 60, 0.35); }
-  .composer:focus-within { border-color: var(--accent); }
-  textarea { flex: 1; min-width: 0; border: 0; resize: none; background: transparent; color: var(--ink); font: inherit; padding: 8px 0; max-height: 200px; outline: none; }
+  .quick { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; scrollbar-width: none; }
+  .starter { flex-shrink: 0; background: var(--them); color: var(--them-ink); border-radius: 999px; padding: 7px 14px; font-size: 14px; border: 1px solid var(--line); }
+  .starter:hover { border-color: var(--me); }
+
+  form#form { background: var(--chrome); padding: 10px 10px 12px; padding-left: max(10px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px)); margin: 0; border-top: 1px solid var(--line); }
+  .composer-wrap { max-width: 820px; margin: 0 auto; }
+  .composer { display: flex; gap: 6px; align-items: flex-end; }
+  .composer .icon-btn { color: var(--muted); }
+  .composer .icon-btn[aria-expanded="true"] { color: var(--ink); background: var(--hover); }
+  textarea { flex: 1; min-width: 0; border: 0; resize: none; background: var(--hover); color: var(--ink); font: inherit; padding: 9px 14px; border-radius: 20px; max-height: 160px; outline: none; }
   textarea::placeholder { color: var(--muted); }
   textarea:focus-visible { outline: none; }
-  .send { width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; flex-shrink: 0; }
-  .send:disabled { opacity: 0.35; cursor: default; }
+  .send { width: 40px; height: 40px; border-radius: 50%; background: var(--me); color: var(--me-ink); display: grid; place-items: center; flex-shrink: 0; }
+  .send:disabled { opacity: 0.4; cursor: default; }
   .send svg { width: 20px; height: 20px; }
 
+  /* ---------- ☰ 프로필 서랍 ---------- */
+  .scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.35); z-index: 20; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(340px, 88vw); background: var(--chrome); z-index: 21; display: flex; flex-direction: column; overflow-y: auto;
+    padding: calc(16px + env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) 18px; gap: 18px; box-shadow: -10px 0 30px rgba(0, 0, 0, 0.15); }
+  .drawer .top { display: flex; justify-content: flex-end; }
+  .profile { display: grid; justify-items: center; gap: 4px; text-align: center; }
+  .profile .avatar { --size: 84px; margin-bottom: 6px; }
+  .profile b { font-size: 19px; }
+  .profile span { color: var(--muted); font-size: 14px; }
+  .drawer h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 500; }
+  #memory { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  #memory li { background: var(--hover); border-radius: 10px; padding: 8px 12px; font-size: 14px; }
+  #memory li.none { background: none; padding: 0; color: var(--muted); }
+  .drawer .rows-mobile { display: none; }
+  .newchat { width: 100%; background: var(--me); color: var(--me-ink); border-radius: 12px; padding: 11px; font-weight: 500; margin-top: auto; }
+  #personaSelect { display: none; }
+
   /* ---------- 로그인 ---------- */
-  #login { position: fixed; inset: 0; z-index: 10; background: var(--bg); display: grid; place-items: center; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-  #loginForm { width: min(380px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 34px 28px 22px; display: grid; gap: 14px; justify-items: center; text-align: center; }
-  #loginForm .orb { --size: 84px; }
-  #loginForm h1 { margin: 4px 0 0; font: 700 28px/1.2 var(--display); }
-  #loginForm .sub { margin: -6px 0 6px; color: var(--muted); font-size: 14px; }
-  #loginForm input { width: 100%; font: inherit; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); }
-  #loginForm .go { width: 100%; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 14px; padding: 12px; font-weight: 700; }
+  #login { position: fixed; inset: 0; z-index: 30; background: var(--chrome); display: grid; place-items: center; padding: 16px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  #loginForm { width: min(340px, 100%); display: grid; gap: 12px; justify-items: center; text-align: center; }
+  #loginForm .avatar { --size: 88px; --av: #5a7de0; }
+  #loginForm h1 { margin: 6px 0 0; font-size: 24px; }
+  #loginForm .sub { margin: -4px 0 10px; color: var(--muted); font-size: 14px; }
+  #loginForm input { width: 100%; font: inherit; padding: 13px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--hover); color: var(--ink); }
+  #loginForm .go { width: 100%; background: var(--me); color: var(--me-ink); border-radius: 12px; padding: 13px; font-weight: 700; }
   #loginForm .go:disabled { opacity: 0.6; }
   #loginErr { color: var(--danger); font-size: 13.5px; min-height: 1.5em; margin: 0; }
 
-  @media (max-width: 820px) {
-    aside { display: none; }
-    .bar select { display: block; font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); max-width: 46%; }
-    .bar .mobile-only { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); flex-shrink: 0; }
-    .bar small { display: none; }
-    .msg.user { max-width: 88%; }
+  @media (max-width: 760px) {
+    .list { display: none; }
+    .drawer .rows-mobile { display: block; margin: 0 -18px; }
+    .bubble { max-width: 80%; }
   }
-  @media (prefers-reduced-motion: reduce) { .orb.busy .ring::after, .typing i { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .typing i { animation: none; opacity: 0.7; } }
 </style>
 </head>
 <body>
 <div id="login" hidden>
   <form id="loginForm">
-    <div class="orb"><div class="ring"></div><div class="core">ο</div></div>
+    <div class="avatar">ο</div>
     <h1>오미크론</h1>
     <p class="sub">성격과 기억을 가진 나만의 AI</p>
     <input id="password" type="password" placeholder="비밀번호" autocomplete="current-password" aria-label="비밀번호">
@@ -166,48 +173,75 @@
   </form>
 </div>
 
-<aside>
-  <div class="brand">
-    <div class="orb"><div class="ring"></div><div class="core">ο</div></div>
-    <div><h1>오미크론</h1><div class="pill" id="brain">연결 중</div></div>
-  </div>
-  <section><p class="label">성격</p><div class="personas" id="personas"></div></section>
-  <section><p class="label">기억하는 내용</p><ul id="memory"></ul></section>
-  <button class="newchat" id="reset" type="button">＋ 새 대화</button>
-</aside>
+<nav class="list" aria-label="채팅 목록">
+  <header>
+    <h1>채팅</h1>
+    <button class="icon-btn" id="reset" type="button" aria-label="새 대화" title="새 대화">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+    </button>
+  </header>
+  <div class="brainline" id="brain">연결 중</div>
+  <div class="rows" id="personas"></div>
+</nav>
 
 <main>
   <div class="bar">
-    <div class="orb" id="barOrb"><div class="ring"></div><div class="core" id="barGlyph">ο</div></div>
-    <div class="who-now"><b id="barName">오미크론</b><small id="barDesc"></small></div>
+    <div class="avatar" id="barAvatar">ο</div>
+    <div class="who"><b id="barName">오미크론</b><small id="barDesc"></small></div>
     <select id="personaSelect" aria-label="성격"></select>
-    <button class="mobile-only" id="resetMobile" type="button" aria-label="새 대화">＋</button>
+    <button class="icon-btn" id="menuBtn" type="button" aria-label="프로필과 기억" title="프로필과 기억">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
   </div>
   <div id="log"><div class="col" id="col"></div></div>
   <form id="form">
-    <div class="composer">
-      <textarea id="input" rows="1" placeholder="오미크론에게 말을 걸어보세요" aria-label="메시지"></textarea>
-      <button class="send" id="send" aria-label="보내기">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-      </button>
+    <div class="composer-wrap">
+      <div class="quick" id="quick" hidden></div>
+      <div class="composer">
+        <button class="icon-btn" id="quickBtn" type="button" aria-label="빠른 말" aria-expanded="false" title="빠른 말">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <textarea id="input" rows="1" placeholder="메시지 입력" aria-label="메시지"></textarea>
+        <button class="send" id="send" aria-label="보내기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        </button>
+      </div>
     </div>
   </form>
 </main>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="프로필과 기억">
+  <div class="top"><button class="icon-btn" id="closeDrawer" type="button" aria-label="닫기">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+  </button></div>
+  <div class="profile"><div class="avatar" id="profAvatar">ο</div><b id="profName">오미크론</b><span id="profDesc"></span></div>
+  <section class="rows-mobile"><h3 style="padding: 0 18px">대화 상대</h3><div id="personasMobile"></div></section>
+  <section><h3>기억하는 내용</h3><ul id="memory"></ul></section>
+  <button class="newchat" id="resetMobile" type="button">새 대화 시작</button>
+</aside>
 
 <script>
 const $ = (id) => document.getElementById(id);
 let sessionId = null, personaKey = null, botName = "", busy = false, personas = [];
 
-// 성격마다 그리스 문자 하나씩 (오미크론 ο 의 친구들)
-const GLYPH = { friend: "ο", tutor: "τ", coder: "κ", support: "σ" };
+// 대화 상대마다 프로필 색과 그리스 문자 하나씩
+const LOOK = {
+  friend: { glyph: "ο", color: "#5a7de0" },
+  tutor: { glyph: "τ", color: "#2f9e72" },
+  coder: { glyph: "κ", color: "#7a5ad6" },
+  support: { glyph: "σ", color: "#e0784a" },
+};
 const STARTERS = {
   friend: ["오늘 좀 지쳤어", "심심한데 수다 떨자", "내 이름 기억해줘"],
   tutor: ["광합성을 쉽게 설명해줘", "분수 나눗셈은 왜 뒤집어서 곱해?", "1234 × 5678 계산 과정 보여줘"],
   coder: ["파이썬으로 구구단 만들기", "for문과 while문 차이", "에러 메시지 읽는 법"],
   support: ["어제 주문했는데 언제 와요?", "사이즈 교환하고 싶어요", "환불은 얼마나 걸려요?"],
 };
-const glyph = (key) => GLYPH[key] || (personas.find((p) => p.key === key)?.name || "?")[0];
-const orb = (key, cls = "") => `<div class="orb ${cls}"><div class="ring"></div><div class="core">${glyph(key)}</div></div>`;
+const look = (key) => LOOK[key] || { glyph: (personas.find((p) => p.key === key)?.name || "?")[0], color: "#6e7480" };
+const avatar = (key) => `<div class="avatar" style="--av:${look(key).color}">${esc(look(key).glyph)}</div>`;
+const paintAvatar = (el, key) => { el.textContent = look(key).glyph; el.style.setProperty("--av", look(key).color); };
+const now = () => new Date().toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 function md(src) {
@@ -260,27 +294,52 @@ $("loginForm").addEventListener("submit", async (e) => {
   }
 });
 
+// ---------- 서랍 ----------
+function openDrawer(open) { $("drawer").hidden = $("scrim").hidden = !open; if (open) $("closeDrawer").focus(); }
+$("menuBtn").onclick = () => openDrawer(true);
+$("closeDrawer").onclick = $("scrim").onclick = () => openDrawer(false);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") openDrawer(false); });
+
 // ---------- 대화 ----------
 function addMessage(cls, html) {
-  $("col").querySelector(".empty")?.remove();
+  const col = $("col");
+  col.querySelector(".empty")?.remove();
+  const last = col.lastElementChild;
   const div = document.createElement("div");
-  div.className = "msg " + cls; div.innerHTML = html;
-  $("col").appendChild(div); scrollDown();
+  // 같은 사람이 연달아 보내면 프로필·이름은 한 번만 (메신저처럼)
+  const same = last && last.classList.contains("msg") && ((cls.startsWith("bot") && last.classList.contains("bot")) || (cls === "user" && last.classList.contains("user")));
+  div.className = (cls === "divider" ? "" : "msg ") + cls + (same ? " cont" : "");
+  div.innerHTML = html;
+  col.appendChild(div); scrollDown();
   return div;
 }
-const botHtml = (inner) => `${orb(personaKey)}<div class="content"><div class="name">${esc(botName)}</div><div class="body">${inner}</div></div>`;
-function showEmpty() {
-  const p = personas.find((x) => x.key === personaKey);
-  $("col").innerHTML = `<div class="empty">${orb(personaKey)}<h2>안녕하세요, 저는 ${esc(p.name)}예요</h2><p>${esc(p.description)}. 무엇이든 편하게 말을 걸어보세요.</p><div class="starters"></div></div>`;
-  const box = $("col").querySelector(".starters");
+const userHtml = (text, time = "") => `${time ? `<span class="time">${time}</span>` : ""}<div class="bubble">${esc(text)}</div>`;
+const botHtml = (inner, time = "") =>
+  `${avatar(personaKey)}<div class="stack"><div class="name">${esc(botName)}</div><div class="line"><div class="bubble body">${inner}</div><span class="time">${time}</span></div></div>`;
+
+function fillStarters(box, cls = "starter") {
+  box.replaceChildren();
   for (const s of STARTERS[personaKey] || []) {
-    const b = document.createElement("button"); b.type = "button"; b.className = "starter"; b.textContent = s;
-    b.onclick = () => !busy && sessionId && send(s); box.append(b);
+    const b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = s;
+    b.onclick = () => { if (busy || !sessionId) return; toggleQuick(false); send(s); };
+    box.append(b);
   }
 }
+function showEmpty() {
+  const p = personas.find((x) => x.key === personaKey);
+  $("col").innerHTML = `<div class="empty">${avatar(personaKey)}<h2>${esc(p.name)}</h2><p>${esc(p.description)}<br>먼저 말을 걸어보세요.</p><div class="quick" style="flex-wrap: wrap; justify-content: center"></div></div>`;
+  fillStarters($("col").querySelector(".quick"));
+}
+function toggleQuick(open = $("quick").hidden) {
+  $("quick").hidden = !open; $("quickBtn").setAttribute("aria-expanded", String(open));
+  if (open) fillStarters($("quick"));
+}
+$("quickBtn").onclick = () => toggleQuick();
+
 function setHeader(p) {
-  $("barGlyph").textContent = glyph(p.key); $("barName").textContent = p.name; $("barDesc").textContent = p.description;
-  $("input").placeholder = `${p.name}에게 말을 걸어보세요`;
+  paintAvatar($("barAvatar"), p.key); $("barName").textContent = p.name; $("barDesc").textContent = p.description;
+  paintAvatar($("profAvatar"), p.key); $("profName").textContent = p.name; $("profDesc").textContent = p.description;
+  $("input").placeholder = `${p.name}에게 메시지 보내기`;
 }
 async function startSession(key, resume = true) {
   personaKey = key;
@@ -290,12 +349,13 @@ async function startSession(key, resume = true) {
   document.querySelectorAll(".persona").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.key === key)));
   $("personaSelect").value = key;
   setHeader(personas.find((p) => p.key === key));
+  toggleQuick(false);
   try { localStorage.setItem("omicron-persona", key); } catch {}
   if (!data.history.length) showEmpty();
   else {
     $("col").innerHTML = "";
     for (const m of data.history) {
-      if (m.role === "user") addMessage("user", esc(m.text));
+      if (m.role === "user") addMessage("user", userHtml(m.text));
       else addMessage("bot", botHtml(md(m.text)));
     }
     addMessage("divider", "지난 대화에서 이어서");
@@ -306,15 +366,11 @@ async function loadMemory() {
   const { facts } = await (await api("/api/memory")).json();
   $("memory").innerHTML = facts.length ? facts.map((f) => `<li>${esc(f)}</li>`).join("") : '<li class="none">아직 없어요. 대화하다 보면 쌓여요.</li>';
 }
-function setBusy(on) {
-  busy = on; $("send").disabled = on;
-  $("barOrb").classList.toggle("busy", on);
-}
+function setBusy(on) { busy = on; $("send").disabled = on; }
 async function send(text, retried = false) {
   setBusy(true);
-  if (!retried) addMessage("user", esc(text));
+  if (!retried) addMessage("user", userHtml(text, now()));
   const bot = addMessage("bot", botHtml('<span class="typing"><i></i><i></i><i></i></span>'));
-  bot.querySelector(".orb").classList.add("busy");
   const body = bot.querySelector(".body");
   let answer = "", tools = "";
   const paint = () => { body.innerHTML = tools + md(answer) || '<span class="typing"><i></i><i></i><i></i></span>'; scrollDown(); };
@@ -340,7 +396,7 @@ async function send(text, retried = false) {
         if (!line) continue;
         const ev = JSON.parse(line);
         if (ev.type === "text") answer += ev.text;
-        else if (ev.type === "tool") tools += `<span class="tool">${esc(ev.name)} ${esc(JSON.stringify(ev.input))}</span>`;
+        else if (ev.type === "tool") tools += `<span class="tool">${esc(ev.name)}</span>`;
         else if (ev.type === "error") { answer += (answer ? "\n\n" : "") + ev.message; bot.classList.add("error"); }
         if (ev.type === "tool" && (ev.name === "remember" || ev.name === "forget")) setTimeout(loadMemory, 500);
         if (ev.type !== "done") paint();
@@ -350,7 +406,7 @@ async function send(text, retried = false) {
   } catch (err) {
     answer += (answer ? "\n\n" : "") + err.message; bot.classList.add("error"); paint();
   } finally {
-    bot.querySelector(".orb")?.classList.remove("busy");
+    bot.querySelector(".time").textContent = now();
     setBusy(false); $("input").focus();
   }
 }
@@ -360,23 +416,27 @@ $("form").addEventListener("submit", (e) => {
   const text = $("input").value.trim();
   if (!text || busy || !sessionId) return;
   $("input").value = ""; $("input").style.height = "auto";
+  toggleQuick(false);
   send(text);
 });
 $("input").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } });
 $("input").addEventListener("input", (e) => { e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + "px"; });
-$("reset").onclick = $("resetMobile").onclick = () => !busy && startSession(personaKey, false);
+$("reset").onclick = () => !busy && startSession(personaKey, false);
+$("resetMobile").onclick = () => { if (busy) return; openDrawer(false); startSession(personaKey, false); };
 $("personaSelect").onchange = (e) => !busy && startSession(e.target.value);
 
 async function boot() {
   personas = await (await api("/api/personas")).json();
   api("/api/info").then((r) => r.json()).then((i) => {
-    $("brain").textContent = `${i.brain} · ${i.web_search ? "웹 검색" : "검색 없음"}`;
-    if (!i.key_set) { $("brain").textContent = `${i.key_name} 없음`; $("brain").classList.add("warn"); $("brain").title = `서버에 ${i.key_name} 가 설정되지 않았어요`; }
+    $("brain").textContent = `두뇌: ${i.brain} · ${i.web_search ? "웹 검색 가능" : "웹 검색 없음"}`;
+    if (!i.key_set) { $("brain").textContent = `⚠️ 서버에 ${i.key_name} 가 없어요`; $("brain").classList.add("warn"); }
   }).catch(() => {});
-  $("personas").innerHTML = personas.map((p) =>
-    `<button type="button" class="persona" data-key="${p.key}"><span class="glyph">${esc(glyph(p.key))}</span><span><b>${esc(p.name)}</b><span>${esc(p.description)}</span></span></button>`).join("");
-  $("personaSelect").innerHTML = personas.map((p) => `<option value="${p.key}">${esc(glyph(p.key))} ${esc(p.name)}</option>`).join("");
-  document.querySelectorAll(".persona").forEach((b) => (b.onclick = () => !busy && startSession(b.dataset.key)));
+  const rows = personas.map((p) =>
+    `<button type="button" class="persona" data-key="${p.key}">${avatar(p.key)}<span class="txt"><b>${esc(p.name)}</b><span class="desc">${esc(p.description)}</span></span></button>`).join("");
+  $("personas").innerHTML = rows;
+  $("personasMobile").innerHTML = rows;
+  $("personaSelect").innerHTML = personas.map((p) => `<option value="${p.key}">${esc(p.name)}</option>`).join("");
+  document.querySelectorAll(".persona").forEach((b) => (b.onclick = () => { if (busy) return; openDrawer(false); startSession(b.dataset.key); }));
   let saved = null; try { saved = localStorage.getItem("omicron-persona"); } catch {}
   await startSession(personas.some((p) => p.key === saved) ? saved : personas[0].key);
   $("input").focus();
