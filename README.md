@@ -8,7 +8,7 @@ Claude 모델 가중치는 공개되어 있지 않기 때문에, 모델을 새�
 | 기능 | 설명 |
 |---|---|
 | 💬 대화 | 실시간 스트리밍으로 답변 |
-| 🎭 성격 4종 | `friend`(대화 친구), `tutor`(공부), `coder`(코딩), `support`(고객 상담) |
+| 🎭 대화 상대 | 기본은 **오미크론** 하나. 다른 상대(공부 선생님, 운동 코치 등)는 오미크론이 대화 중에 직접 만들어 채팅 목록에 추가해요 (최대 12명) |
 | 🧠 장기 기억 | 대화 중 알게 된 사실을 `data/memory.json`에 저장, 다음 실행에도 기억 |
 | 🧮 도구 | 계산기, 현재 시각, 웹 검색, `data/workspace/` 파일 읽기 |
 
@@ -18,7 +18,6 @@ Claude 모델 가중치는 공개되어 있지 않기 때문에, 모델을 새�
 pip install -r requirements.txt
 export ANTHROPIC_API_KEY=sk-ant-...      # https://console.anthropic.com 에서 발급
 python -m my_ai                          # 기본: friend
-python -m my_ai --persona tutor          # 공부 선생님
 python -m my_ai --effort high            # 더 깊이 생각 (느리고 비용 증가)
 python -m my_ai --no-web                 # 웹 검색 끄기
 ```
@@ -79,7 +78,7 @@ python -m my_ai.web --port 9000  # 포트 바꾸기
 
 ## 직접 고쳐보기
 
-- **새 성격 추가** → `my_ai/personas.py`의 `PERSONAS`에 항목 하나 추가
+- **새 대화 상대** → 오미크론에게 "○○ 도와줄 친구 만들어줘"라고 말하기 (직접 고정으로 넣으려면 `my_ai/personas.py`의 `PERSONAS`)
 - **새 도구 추가** → `my_ai/tools.py`의 `TOOLS`에 스키마, `run_tool`에 실행 코드 추가
 - **모델 바꾸기** → `my_ai/agent.py`의 `MODEL` (기본 `claude-opus-5-5`; 저렴하게는 `claude-sonnet-5-5`, `claude-haiku-5-5`)
 
@@ -89,7 +88,7 @@ python -m my_ai.web --port 9000  # 포트 바꾸기
 my_ai/
   agent.py     모델 호출 + 도구 사용 루프
   brains.py    두뇌(모델) 고르기: Claude / Gemini / Groq / OpenRouter
-  personas.py  성격(시스템 프롬프트)
+  personas.py  성격(시스템 프롬프트), 오미크론이 대화 상대를 만드는 규칙
   tools.py     도구 정의와 실행
   memory.py    장기 기억 저장 (파일)
   storage.py   기억 + 대화 기록 저장 (PostgreSQL 또는 파일)

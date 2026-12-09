@@ -63,6 +63,29 @@ TOOLS = [
     },
 ]
 
+# 오미크론만 쓰는 도구: 새 대화 상대 만들기·지우기
+PERSONA_TOOLS = [
+    {
+        "name": "create_persona",
+        "description": "새 대화 상대(성격)를 만들어 채팅 목록에 추가합니다. 사용자가 특정 분야 도우미나 새 친구를 원할 때 씁니다.",
+        "input_schema": _schema(
+            {
+                "name": {"type": "string", "description": "이름 (1~20자), 예: 수학 선생님 피타"},
+                "description": {"type": "string", "description": "채팅 목록에 보일 한 줄 소개 (1~60자)"},
+                "prompt": {"type": "string", "description": "그 상대의 성격·말투·전문 분야·도와주는 방식을 자세히 적은 지시. '당신은 …입니다'로 시작"},
+            },
+            ["name", "description", "prompt"],
+        ),
+        "strict": True,
+    },
+    {
+        "name": "delete_persona",
+        "description": "오미크론이 만든 대화 상대를 이름으로 지웁니다. 사용자가 지워 달라고 할 때만 씁니다.",
+        "input_schema": _schema({"name": {"type": "string"}}, ["name"]),
+        "strict": True,
+    },
+]
+
 _BIN_OPS = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,
@@ -119,6 +142,10 @@ def run_tool(name: str, args: dict, memory: Memory, workspace: Path) -> tuple[st
             return memory.add(args["fact"]), False
         if name == "forget":
             return memory.forget(args["keyword"]), False
+        if name == "create_persona":
+            return memory.add_persona(args["name"], args["description"], args["prompt"]), False
+        if name == "delete_persona":
+            return memory.delete_persona(args["name"]), False
         if name == "list_files":
             workspace.mkdir(parents=True, exist_ok=True)
             files = sorted(str(p.relative_to(workspace)) for p in workspace.rglob("*") if p.is_file())

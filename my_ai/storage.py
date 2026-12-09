@@ -12,12 +12,54 @@ from pathlib import Path
 from .memory import Memory
 
 
+MAX_PERSONAS = 12
+
+
+def _check_persona(name: str, description: str, prompt: str) -> tuple[str, str, str]:
+    name, description, prompt = name.strip(), description.strip(), prompt.strip()
+    if not (1 <= len(name) <= 20):
+        raise ValueError("이름은 1~20자로 해 주세요")
+    if not (1 <= len(description) <= 60):
+        raise ValueError("한 줄 소개는 1~60자로 해 주세요")
+    if not (20 <= len(prompt) <= 2000):
+        raise ValueError("지시(prompt)는 20~2000자로 자세히 써 주세요")
+    return name, description, prompt
+
+
 class FileStore(Memory):
     """data/memory.json + data/conversations/<id>.json"""
 
     def __init__(self, data_dir: Path):
         super().__init__(data_dir / "memory.json")
         self.conv_dir = data_dir / "conversations"
+        self.persona_path = data_dir / "personas.json"
+
+    # 오미크론이 만든 대화 상대
+    def list_personas(self) -> list[dict]:
+        return json.loads(self.persona_path.read_text(encoding="utf-8")) if self.persona_path.exists() else []
+
+    def get_persona(self, key: str) -> dict | None:
+        return next((p for p in self.list_personas() if p["key"] == key), None)
+
+    def add_persona(self, name: str, description: str, prompt: str) -> str:
+        name, description, prompt = _check_persona(name, description, prompt)
+        personas = self.list_personas()
+        if any(p["name"] == name for p in personas):
+            return f"'{name}'은(는) 이미 있어요."
+        if len(personas) >= MAX_PERSONAS:
+            return f"대화 상대는 {MAX_PERSONAS}명까지 만들 수 있어요. 먼저 하나를 지워 주세요."
+        personas.append({"key": "p_" + uuid.uuid4().hex[:10], "name": name, "description": description, "prompt": prompt})
+        self.persona_path.parent.mkdir(parents=True, exist_ok=True)
+        self.persona_path.write_text(json.dumps(personas, ensure_ascii=False, indent=2), encoding="utf-8")
+        return f"'{name}'을(를) 만들었어요. 채팅 목록에서 대화할 수 있어요."
+
+    def delete_persona(self, name: str) -> str:
+        personas = self.list_personas()
+        keep = [p for p in personas if p["name"] != name.strip()]
+        if len(keep) == len(personas):
+            return f"'{name}'이라는 대화 상대가 없어요."
+        self.persona_path.write_text(json.dumps(keep, ensure_ascii=False, indent=2), encoding="utf-8")
+        return f"'{name}'을(를) 지웠어요."
 
     def new_conversation(self, persona: str) -> str:
         conv_id = uuid.uuid4().hex
@@ -66,6 +108,13 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 CREATE INDEX IF NOT EXISTS messages_conversation_idx ON messages (conversation_id, id);
 CREATE INDEX IF NOT EXISTS conversations_persona_idx ON conversations (persona, created_at DESC);
+CREATE TABLE IF NOT EXISTS personas (
+    key TEXT PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
+    description TEXT NOT NULL,
+    prompt TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 """
 
 
@@ -100,6 +149,33 @@ class PostgresStore:
     def as_text(self) -> str:
         facts = self.facts
         return "\n".join(f"- {f}" for f in facts) if facts else "(아직 기억하는 내용 없음)"
+
+    def list_personas(self) -> list[dict]:
+        with self._connect() as conn:
+            rows = conn.execute("SELECT key, name, description, prompt FROM personas ORDER BY created_at")
+            return [{"key": k, "name": n, "description": d, "prompt": p} for k, n, d, p in rows]
+
+    def get_persona(self, key: str) -> dict | None:
+        with self._connect() as conn:
+            row = conn.execute("SELECT key, name, description, prompt FROM personas WHERE key = %s", (key,)).fetchone()
+        return {"key": row[0], "name": row[1], "description": row[2], "prompt": row[3]} if row else None
+
+    def add_persona(self, name: str, description: str, prompt: str) -> str:
+        name, description, prompt = _check_persona(name, description, prompt)
+        with self._connect() as conn:
+            (count,) = conn.execute("SELECT count(*) FROM personas").fetchone()
+            if count >= MAX_PERSONAS:
+                return f"대화 상대는 {MAX_PERSONAS}명까지 만들 수 있어요. 먼저 하나를 지워 주세요."
+            cur = conn.execute(
+                "INSERT INTO personas (key, name, description, prompt) VALUES (%s, %s, %s, %s) ON CONFLICT (name) DO NOTHING",
+                ("p_" + uuid.uuid4().hex[:10], name, description, prompt),
+            )
+        return f"'{name}'을(를) 만들었어요. 채팅 목록에서 대화할 수 있어요." if cur.rowcount else f"'{name}'은(는) 이미 있어요."
+
+    def delete_persona(self, name: str) -> str:
+        with self._connect() as conn:
+            cur = conn.execute("DELETE FROM personas WHERE name = %s", (name.strip(),))
+        return f"'{name}'을(를) 지웠어요." if cur.rowcount else f"'{name}'이라는 대화 상대가 없어요."
 
     def new_conversation(self, persona: str) -> str:
         conv_id = uuid.uuid4().hex

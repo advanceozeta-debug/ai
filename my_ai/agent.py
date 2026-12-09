@@ -9,9 +9,9 @@ import anthropic
 import openai
 
 from .brains import Brain, brain_from_env
-from .personas import build_system_prompt
+from .personas import DEFAULT_PERSONA, build_system_prompt, resolve_persona
 from .storage import FileStore
-from .tools import TOOLS, WEB_SEARCH_TOOL, run_tool
+from .tools import PERSONA_TOOLS, TOOLS, WEB_SEARCH_TOOL, run_tool
 
 MAX_STEPS = 20  # 한 질문에 도구를 연달아 쓸 수 있는 최대 횟수
 
@@ -68,14 +68,19 @@ class Agent:
         self.memory = store or FileStore(data_dir)
         self.workspace = data_dir / "workspace"
         self.effort = effort
-        self.tools = TOOLS + ([WEB_SEARCH_TOOL] if web_search else [])
+        info = resolve_persona(persona, self.memory)
+        if info is None:
+            raise ValueError(f"알 수 없는 대화 상대: {persona}")
+        self.name = info["name"]
+        # 새 대화 상대를 만드는 도구는 오미크론에게만
+        self.tools = TOOLS + (PERSONA_TOOLS if persona == DEFAULT_PERSONA else []) + ([WEB_SEARCH_TOOL] if web_search else [])
         self.conversation_id = conversation_id
         # 이어서 하는 대화는 저장해 둔 질문·답 글로 시작합니다.
         self.history = self.memory.load_messages(conversation_id) if conversation_id else []
         self.messages: list = [{"role": m["role"], "content": m["text"]} for m in self.history if m["text"]]
         # 기억은 세션 시작 시점에 한 번만 넣습니다. 대화 중에 system을 바꾸면 프롬프트 캐시가 깨지기 때문입니다.
         self.system = (
-            f"{build_system_prompt(persona, web_search)}\n\n"
+            f"{build_system_prompt(info, web_search)}\n\n"
             f"지금까지 사용자에 대해 기억하는 내용:\n{self.memory.as_text()}"
         )
 

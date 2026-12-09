@@ -225,20 +225,20 @@
 const $ = (id) => document.getElementById(id);
 let sessionId = null, personaKey = null, botName = "", busy = false, personas = [];
 
-// 대화 상대마다 프로필 색과 그리스 문자 하나씩
-const LOOK = {
-  friend: { glyph: "ο", color: "#5a7de0" },
-  tutor: { glyph: "τ", color: "#2f9e72" },
-  coder: { glyph: "κ", color: "#7a5ad6" },
-  support: { glyph: "σ", color: "#e0784a" },
-};
+// 오미크론은 고정 모양, 오미크론이 만든 상대는 이름 첫 글자 + 이름으로 정해지는 색
+const PALETTE = ["#2f9e72", "#7a5ad6", "#e0784a", "#d24f7a", "#2b8fb8", "#b58a1f", "#5f8f3a", "#c0583c"];
 const STARTERS = {
-  friend: ["오늘 좀 지쳤어", "심심한데 수다 떨자", "내 이름 기억해줘"],
-  tutor: ["광합성을 쉽게 설명해줘", "분수 나눗셈은 왜 뒤집어서 곱해?", "1234 × 5678 계산 과정 보여줘"],
-  coder: ["파이썬으로 구구단 만들기", "for문과 while문 차이", "에러 메시지 읽는 법"],
-  support: ["어제 주문했는데 언제 와요?", "사이즈 교환하고 싶어요", "환불은 얼마나 걸려요?"],
+  friend: ["오늘 좀 지쳤어", "공부 도와줄 친구 하나 만들어줘", "내 이름 기억해줘"],
 };
-const look = (key) => LOOK[key] || { glyph: (personas.find((p) => p.key === key)?.name || "?")[0], color: "#6e7480" };
+const TOOL_LABEL = { create_persona: "✨ 새 대화 상대 만듦", delete_persona: "🗑 대화 상대 지움", remember: "📝 기억함", forget: "🧹 기억 지움",
+  calculator: "🧮 계산", current_time: "🕒 시간 확인", web_search: "🔎 웹 검색", list_files: "📁 파일 목록", read_file: "📄 파일 읽기" };
+const GENERIC_STARTERS = ["안녕! 너는 누구야?", "뭘 도와줄 수 있어?", "나한테 맞는 걸로 추천해줘"];
+function look(key) {
+  if (key === "friend") return { glyph: "ο", color: "#5a7de0" };
+  const name = personas.find((p) => p.key === key)?.name || "?";
+  let h = 0; for (const ch of name) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return { glyph: [...name][0], color: PALETTE[h % PALETTE.length] };
+}
 const avatar = (key) => `<div class="avatar" style="--av:${look(key).color}">${esc(look(key).glyph)}</div>`;
 const paintAvatar = (el, key) => { el.textContent = look(key).glyph; el.style.setProperty("--av", look(key).color); };
 const now = () => new Date().toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
@@ -319,7 +319,7 @@ const botHtml = (inner, time = "") =>
 
 function fillStarters(box, cls = "starter") {
   box.replaceChildren();
-  for (const s of STARTERS[personaKey] || []) {
+  for (const s of STARTERS[personaKey] || GENERIC_STARTERS) {
     const b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = s;
     b.onclick = () => { if (busy || !sessionId) return; toggleQuick(false); send(s); };
     box.append(b);
@@ -344,6 +344,7 @@ function setHeader(p) {
 async function startSession(key, resume = true) {
   personaKey = key;
   const res = await api("/api/session", { persona: key, resume });
+  if (res.status === 404 && key !== "friend") return startSession("friend");  // 지워진 상대면 오미크론으로
   const data = await res.json();
   sessionId = data.session_id; botName = data.name;
   document.querySelectorAll(".persona").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.key === key)));
@@ -396,9 +397,10 @@ async function send(text, retried = false) {
         if (!line) continue;
         const ev = JSON.parse(line);
         if (ev.type === "text") answer += ev.text;
-        else if (ev.type === "tool") tools += `<span class="tool">${esc(ev.name)}</span>`;
+        else if (ev.type === "tool") tools += `<span class="tool">${esc(TOOL_LABEL[ev.name] || ev.name)}</span>`;
         else if (ev.type === "error") { answer += (answer ? "\n\n" : "") + ev.message; bot.classList.add("error"); }
         if (ev.type === "tool" && (ev.name === "remember" || ev.name === "forget")) setTimeout(loadMemory, 500);
+        if (ev.type === "tool" && (ev.name === "create_persona" || ev.name === "delete_persona")) setTimeout(renderPersonas, 500);
         if (ev.type !== "done") paint();
       }
     }
@@ -425,18 +427,27 @@ $("reset").onclick = () => !busy && startSession(personaKey, false);
 $("resetMobile").onclick = () => { if (busy) return; openDrawer(false); startSession(personaKey, false); };
 $("personaSelect").onchange = (e) => !busy && startSession(e.target.value);
 
-async function boot() {
+async function renderPersonas() {
   personas = await (await api("/api/personas")).json();
-  api("/api/info").then((r) => r.json()).then((i) => {
-    $("brain").textContent = `두뇌: ${i.brain} · ${i.web_search ? "웹 검색 가능" : "웹 검색 없음"}`;
-    if (!i.key_set) { $("brain").textContent = `⚠️ 서버에 ${i.key_name} 가 없어요`; $("brain").classList.add("warn"); }
-  }).catch(() => {});
   const rows = personas.map((p) =>
     `<button type="button" class="persona" data-key="${p.key}">${avatar(p.key)}<span class="txt"><b>${esc(p.name)}</b><span class="desc">${esc(p.description)}</span></span></button>`).join("");
   $("personas").innerHTML = rows;
   $("personasMobile").innerHTML = rows;
   $("personaSelect").innerHTML = personas.map((p) => `<option value="${p.key}">${esc(p.name)}</option>`).join("");
-  document.querySelectorAll(".persona").forEach((b) => (b.onclick = () => { if (busy) return; openDrawer(false); startSession(b.dataset.key); }));
+  document.querySelectorAll(".persona").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.key === personaKey));
+    b.onclick = () => { if (busy) return; openDrawer(false); startSession(b.dataset.key); };
+  });
+  $("personaSelect").value = personaKey || "";
+  if (personaKey && !personas.some((p) => p.key === personaKey) && !busy) startSession("friend");
+}
+
+async function boot() {
+  api("/api/info").then((r) => r.json()).then((i) => {
+    $("brain").textContent = `두뇌: ${i.brain} · ${i.web_search ? "웹 검색 가능" : "웹 검색 없음"}`;
+    if (!i.key_set) { $("brain").textContent = `⚠️ 서버에 ${i.key_name} 가 없어요`; $("brain").classList.add("warn"); }
+  }).catch(() => {});
+  await renderPersonas();
   let saved = null; try { saved = localStorage.getItem("omicron-persona"); } catch {}
   await startSession(personas.some((p) => p.key === saved) ? saved : personas[0].key);
   $("input").focus();

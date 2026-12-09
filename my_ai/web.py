@@ -24,7 +24,7 @@ from pydantic import BaseModel
 
 from .agent import Agent, friendly_error
 from .brains import Brain, brain_from_env
-from .personas import DEFAULT_PERSONA, PERSONAS
+from .personas import DEFAULT_PERSONA, all_personas, resolve_persona
 from .storage import open_store
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -115,17 +115,17 @@ def create_app(
 
     @app.get("/api/personas")
     def personas():
-        return [{"key": k, "name": v["name"], "description": v["description"]} for k, v in PERSONAS.items()]
+        return [{"key": p["key"], "name": p["name"], "description": p["description"]} for p in all_personas(store)]
 
     @app.post("/api/session")
     def new_session(req: SessionRequest):
-        if req.persona not in PERSONAS:
-            raise HTTPException(400, "알 수 없는 성격입니다")
+        if resolve_persona(req.persona, store) is None:
+            raise HTTPException(404, "없는 대화 상대예요. 지워졌을 수 있어요.")
         conv_id = (store.latest_conversation(req.persona) if req.resume else None) or store.new_conversation(req.persona)
         agent = Agent(req.persona, data_dir, effort=effort, web_search=web_search, client=client, store=store, conversation_id=conv_id, brain=brain)
         session_id = uuid.uuid4().hex
         sessions[session_id] = (agent, threading.Lock())
-        return {"session_id": session_id, "name": PERSONAS[req.persona]["name"], "history": agent.history}
+        return {"session_id": session_id, "name": agent.name, "history": agent.history}
 
     @app.get("/api/memory")
     def memory():

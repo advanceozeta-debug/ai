@@ -17,7 +17,7 @@ def test_chat_streams_text_and_tools(tmp_path):
     web = TestClient(create_app(tmp_path, client=fake))
 
     assert web.get("/").status_code == 200
-    assert {p["key"] for p in web.get("/api/personas").json()} >= {"friend", "tutor"}
+    assert [p["key"] for p in web.get("/api/personas").json()] == ["friend"]  # 기본은 오미크론 하나
 
     session_id = web.post("/api/session", json={"persona": "friend"}).json()["session_id"]
     res = web.post("/api/chat", json={"session_id": session_id, "message": "나 고양이 키워"})
@@ -75,3 +75,45 @@ def test_conversation_resumes_after_restart(tmp_path):
 
     # 새 대화는 빈 기록으로 시작
     assert web2.post("/api/session", json={"persona": "friend", "resume": False}).json()["history"] == []
+
+
+def test_omicron_creates_and_deletes_personas(tmp_path):
+    prompt = "당신은 수학을 쉽게 설명해 주는 선생님 '피타'입니다. 차근차근 단계별로 설명해요."
+    fake = FakeClient([
+        NS(stop_reason="tool_use", content=[NS(type="tool_use", id="t1", name="create_persona",
+           input={"name": "피타", "description": "수학을 쉽게 알려주는 선생님", "prompt": prompt})]),
+        NS(stop_reason="end_turn", content=[NS(type="text", text="피타를 만들었어!")]),
+        NS(stop_reason="end_turn", content=[NS(type="text", text="안녕, 나는 피타야")]),
+    ])
+    web = TestClient(create_app(tmp_path, client=fake))
+    sid = web.post("/api/session", json={"persona": "friend"}).json()["session_id"]
+    web.post("/api/chat", json={"session_id": sid, "message": "수학 도와줄 친구 만들어줘"})
+    assert "create_persona" in {t["name"] for t in fake.calls[0]["tools"]}  # 오미크론만 만드는 도구를 가짐
+
+    listed = web.get("/api/personas").json()
+    assert [p["name"] for p in listed] == ["오미크론", "피타"]
+    pita = listed[1]["key"]
+
+    # 새 상대와 대화: 그 상대의 지시로 대화하고, 만드는 도구는 없음
+    data = web.post("/api/session", json={"persona": pita}).json()
+    assert data["name"] == "피타"
+    web.post("/api/chat", json={"session_id": data["session_id"], "message": "안녕"})
+    call = fake.calls[-1]
+    assert call["system"].startswith(prompt)
+    assert "create_persona" not in {t["name"] for t in call["tools"]}
+
+    # 지우기
+    from my_ai.storage import FileStore
+    assert FileStore(tmp_path).delete_persona("피타") == "'피타'을(를) 지웠어요."
+    assert web.post("/api/session", json={"persona": pita}).status_code == 404
+
+
+def test_persona_validation(tmp_path):
+    from my_ai.storage import FileStore
+    from my_ai.tools import run_tool
+    store = FileStore(tmp_path)
+    result, is_error = run_tool("create_persona", {"name": "", "description": "x", "prompt": "y"}, store, tmp_path)
+    assert is_error and "이름" in result
+    ok = {"name": "코치", "description": "운동 코치", "prompt": "당신은 친절한 운동 코치입니다. 매일 짧은 운동을 추천해요."}
+    assert run_tool("create_persona", ok, store, tmp_path)[0].startswith("'코치'을(를) 만들었어요")
+    assert "이미 있어요" in run_tool("create_persona", ok, store, tmp_path)[0]

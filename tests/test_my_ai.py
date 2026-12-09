@@ -72,7 +72,7 @@ def test_agent_tool_loop(tmp_path):
         ]),
         NS(stop_reason="end_turn", content=[NS(type="text", text="답은 42예요!")]),
     ])
-    agent = Agent("tutor", tmp_path, client=client)
+    agent = Agent("friend", tmp_path, client=client)
     out = []
     assert agent.ask("6 곱하기 7은?", on_text=out.append) == "답은 42예요!"
     assert "".join(out) == "답은 42예요!"
